@@ -1,0 +1,43 @@
+name: Build IKEMEN Vendor ZIP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-vendor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Create vendor folder
+        run: go mod vendor
+
+      - name: Verify and package
+        run: |
+          test -s vendor/modules.txt
+          git rev-parse HEAD > SOURCE_COMMIT.txt
+          zip -qr IKEMEN_VENDOR.zip vendor go.mod go.sum SOURCE_COMMIT.txt
+          unzip -tq IKEMEN_VENDOR.zip
+          ls -lh IKEMEN_VENDOR.zip
+
+      - name: Upload Vendor ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: IKEMEN_VENDOR
+          path: IKEMEN_VENDOR.zip
+          retention-days: 7p
